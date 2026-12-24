@@ -358,6 +358,45 @@ async fn terminate_revokes_the_token() {
     );
 }
 
+/// 7b. So does `completed`: a completed transfer gives no more access.
+#[tokio::test]
+async fn completed_revokes_the_token() {
+    let running = Running::spawn(Config::for_test(sample_file())).await;
+    let client = reqwest::Client::new();
+
+    let (data_flow_id, status) = start(&client, &running, DATASET_ID).await;
+    let token = status
+        .data_address
+        .expect("DataAddress")
+        .get_property("authorization")
+        .expect("authorization property")
+        .to_string();
+    let get = || {
+        client
+            .get(running.public_url(DATASET_ID))
+            .bearer_auth(&token)
+            .send()
+    };
+    assert_eq!(get().await.unwrap().status(), StatusCode::OK);
+
+    let completed = client
+        .post(
+            running
+                .terminate_url(&data_flow_id)
+                .replace("/terminate", "/completed"),
+        )
+        .send()
+        .await
+        .expect("completed request failed to send");
+    assert_eq!(completed.status(), StatusCode::OK);
+
+    assert_eq!(
+        get().await.unwrap().status(),
+        StatusCode::UNAUTHORIZED,
+        "the same token must be rejected once its flow is completed"
+    );
+}
+
 /// 8. Per-request policy enforcement: a policy whose `dateTime lteq ...`
 ///    constraint is already in the past still lets START succeed (the MVP
 ///    mints a token unconditionally — see "Enforcement timing" in
