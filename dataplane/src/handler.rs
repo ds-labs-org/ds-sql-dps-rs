@@ -149,6 +149,17 @@ where
         Ok(())
     }
 
+    /// The SDK's default does nothing, which would leave the token usable
+    /// after the transfer has ended.
+    async fn on_completed(
+        &self,
+        _tx: &mut Self::Transaction,
+        flow: &DataFlow,
+    ) -> HandlerResult<()> {
+        self.tokens.revoke_flow(&flow.id);
+        Ok(())
+    }
+
     async fn on_started(&self, _tx: &mut Self::Transaction, _flow: &DataFlow) -> HandlerResult<()> {
         // The DataAddress/token were already returned synchronously from
         // `on_start`; nothing further to do when the control plane

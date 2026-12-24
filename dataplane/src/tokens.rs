@@ -44,7 +44,7 @@ impl TokenStore {
             .cloned()
     }
 
-    /// Revokes every token issued for `flow_id` — called on TERMINATE.
+    /// Revokes every token issued for `flow_id` — called on TERMINATE and on completion.
     pub fn revoke_flow(&self, flow_id: &str) {
         self.tokens
             .write()
