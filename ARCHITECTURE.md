@@ -147,7 +147,8 @@ SDK's in-memory repos instead, which is sufficient for a single-file,
 single-process demo.
 
 Within that SDK, this project implements only the provider role's
-required hooks meaningfully (`on_start`, `on_terminate`); `on_prepare`
+required hooks meaningfully (`on_start`, `on_terminate`), plus
+`on_completed`, which revokes the token as `on_terminate` does; `on_prepare`
 and `on_suspend` return `HandlerError::NotSupported` rather than a
 silent no-op, so a caller cannot mistake "not implemented" for "it
 worked." `on_started` is a no-op (the `DataAddress`/token are already
@@ -213,7 +214,7 @@ just compiled:
    file's bytes with the configured media type.
 3. `GET` with a wrong dataset, or no token, is rejected (403/401).
 4. `POST .../terminate` revokes the token; the same `GET` that worked in
-   step 2 then returns 401.
+   step 2 then returns 401. `POST .../completed` does the same.
 5. With `POLICY_NOT_AFTER` set to a past timestamp, START still succeeds
    but the following `GET` is denied by a live `engine::evaluate_request`
    call, with the engine's own reason string in the response body — the
